@@ -78,7 +78,7 @@ const STEPS = [
   {id:'area', q:'お住まいの地域を教えてください。', o:[['加古川市','加古川市'],['三木市','三木市'],['小野市','小野市'],['高砂市','高砂市'],['明石市','明石市'],['稲美町','加古郡稲美町'],['その他','その他']]},
   {id:'student', q:'あてはまるのはどれですか?', o:[['高校生','高校生'],['大学・専門学生','大学・短大・専門学生'],['学生以外','学生ではない']]},
   {id:'age', q:'年齢を教えてください。(22歳までの方は学割が適用されます)', o:[['22','22歳まで'],['30','23〜30歳'],['35','31〜35歳'],['40','36〜40歳'],['45','41〜45歳'],['50','46〜50歳'],['59','51〜59歳'],['60','60歳以上']], skip:s=>s.student==='高校生'},
-  {id:'license', q:'取りたい免許を選んでください。', o:LICENSES},
+  {id:'license', q:'取りたい免許を選んでください。', o:LICENSES, skip:s=>!!PRE_LIC},
   {id:'current', q:'いま持っている免許は?', o:CURRENTS, skip:s=>s.license==='AT限定解除'},
   {id:'sub', q:s=>s.license==='中型'?'準中型免許は、5t限定ですか?':'お持ちの二輪免許を選んでください。', o:s=>s.license==='中型'?[['jun','5t限定ではない'],['jun5','5t限定']]:[['普通二輪MT','普通二輪MT'],['普通二輪AT','普通二輪AT'],['小型二輪MT','小型二輪MT'],['小型二輪AT','小型二輪AT']], skip:s=>!((s.license==='大型二輪'&&s.current==='二輪')||(s.license==='中型'&&s.current==='準中型'))},
   {id:'sotsu', q:'以前、加古川自動車教習所で免許(バイクなど)を取ったことはありますか?(卒業生割引)', o:YN},
@@ -100,6 +100,7 @@ function say(t,cls='bot'){const d=document.createElement('div');d.className='b '
 function scroll(){window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})}
 function bar(){document.getElementById('barfill').style.width=Math.min(100,Math.round(idx/STEPS.length*100))+'%'}
 
+const PRE_LIC=(()=>{try{const v=new URLSearchParams(location.search).get('lic');return LICENSES.some(x=>x[0]===v)?v:''}catch(e){return ''}})();
 function ask(){
   while(idx<STEPS.length && STEPS[idx].skip && STEPS[idx].skip(S)){ if(STEPS[idx].id==='current') S.current='AT'; idx++; }
   bar();
@@ -248,6 +249,7 @@ document.documentElement.style.setProperty('--hh',(document.querySelector('heade
       if(liff.isLoggedIn()){ const pr=await liff.getProfile(); userId=pr.userId; }
     }
   }catch(e){ console.error(e); }
+  if(PRE_LIC) S.license=PRE_LIC;
   ask();
 })();
 </script>
