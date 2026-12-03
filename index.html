@@ -74,10 +74,10 @@ const CURRENTS = [['なし','免許なし(初めて)'],['原付','原付のみ']
 const PERIODS = [['asap','できるだけ早く(2〜3週間で)'],['1m','1ヶ月以内'],['3m','2〜3ヶ月以内'],['6m','半年以内'],['tbd','まだ未定']];
 const YN=[['y','はい'],['n','いいえ']];
 const STEPS = [
-  {id:'period', q:'こんにちは!加古川自動車教習所です🚗\n30秒で、料金の目安がわかります。\n\nまず、免許はいつ頃取りたいですか?', o:PERIODS},
-  {id:'area', q:'お住まいの地域を教えてください。', o:[['加古川市','加古川市'],['三木市','三木市'],['小野市','小野市'],['高砂市','高砂市'],['明石市','明石市'],['稲美町','加古郡稲美町'],['その他','その他']]},
+  {id:'period', q:'免許はいつ頃取りたいですか?', o:PERIODS},
+  {id:'area', skip:()=>true, q:'お住まいの地域を教えてください。', o:[['加古川市','加古川市'],['三木市','三木市'],['小野市','小野市'],['高砂市','高砂市'],['明石市','明石市'],['稲美町','加古郡稲美町'],['その他','その他']]},
   {id:'student', q:'あてはまるのはどれですか?', o:[['高校生','高校生'],['大学・専門学生','大学・短大・専門学生'],['学生以外','学生ではない']]},
-  {id:'age', q:'年齢を教えてください。(22歳までの方は学割が適用されます)', o:[['22','22歳まで'],['30','23〜30歳'],['35','31〜35歳'],['40','36〜40歳'],['45','41〜45歳'],['50','46〜50歳'],['59','51〜59歳'],['60','60歳以上']], skip:s=>s.student==='高校生'},
+  {id:'age', q:'年齢を教えてください。(22歳までの方は学割が適用されます)', o:[['22','22歳まで'],['30','23〜30歳'],['35','31〜35歳'],['40','36〜40歳'],['45','41〜45歳'],['50','46〜50歳'],['59','51〜59歳'],['60','60歳以上']], skip:s=>s.student==='高校生'||!!s.ageNum},
   {id:'license', q:'取りたい免許を選んでください。', o:LICENSES, skip:s=>!!PRE_LIC},
   {id:'current', q:'いま持っている免許は?', o:CURRENTS, skip:s=>s.license==='AT限定解除'},
   {id:'sub', q:s=>s.license==='中型'?'準中型免許は、5t限定ですか?':'お持ちの二輪免許を選んでください。', o:s=>s.license==='中型'?[['jun','5t限定ではない'],['jun5','5t限定']]:[['普通二輪MT','普通二輪MT'],['普通二輪AT','普通二輪AT'],['小型二輪MT','小型二輪MT'],['小型二輪AT','小型二輪AT']], skip:s=>!((s.license==='大型二輪'&&s.current==='二輪')||(s.license==='中型'&&s.current==='準中型'))},
@@ -192,7 +192,7 @@ function calc(){
 function guaranteeText(){ return isStudent()?('検定などで追加の練習が必要になっても、追加料金なし('+GUARANTEE_STUDENT+'保証)。'):'検定などで追加の練習が必要になったときの追加料金を保証します。保証時間はご案内します。'; }
 
 function summary(r){
-  const base=`【料金診断の結果】\nキャンペーンが適用されるか、正確な料金とあわせて確認したいです。\n地域:${S.area}\n希望:${lab(LICENSES,S.license)}\n現在:${lab(CURRENTS,S.current)}\n区分:${S.student}${S.age?'('+lab(STEPS.find(x=>x.id==='age').o,S.age)+')':''}\n時期:${lab(PERIODS,S.period)}`;
+  const base=`【料金診断の結果】\nキャンペーンが適用されるか、正確な料金とあわせて確認したいです。\n地域:${S.area}\nお名前:${S.name}\n年齢:${S.ageNum}歳\n希望:${lab(LICENSES,S.license)}\n現在:${lab(CURRENTS,S.current)}\n区分:${S.student}\n時期:${lab(PERIODS,S.period)}`;
   if(r.kind!=='num') return base+'\n概算:担当者案内';
   const g=r.list;
   return base+`
@@ -224,9 +224,42 @@ function result(){
   record(r);
 }
 
+
+function newSid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function ageKey(n){return n<=22?'22':n<=30?'30':n<=35?'35':n<=40?'40':n<=45?'45':n<=50?'50':n<=59?'59':'60'}
+function areaOf(addr){const c=['加古川市','三木市','小野市','高砂市','明石市'];for(const x of c){if(addr.includes(x))return x}return /稲美/.test(addr)?'稲美町':'その他'}
+const toHalf=t=>t.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[ー−‐―－]/g,'-');
+function askContact(){
+  S.sid=newSid();
+  say('こんにちは!加古川自動車教習所です🚗\n30秒で、料金の目安がわかります。\n\nはじめに、ご連絡先を教えてください。\n(キャンペーンのご案内や、料金のご連絡に使います)');
+  const w=document.createElement('div');w.className='f';
+  w.innerHTML='<input id="c_name" placeholder="お名前(例:加古川 太郎)" autocomplete="name"><input id="c_tel" placeholder="電話番号(例:090-1234-5678)" inputmode="tel" autocomplete="tel"><input id="c_addr" placeholder="ご住所(市区町村から)" autocomplete="street-address"><input id="c_age" placeholder="年齢(数字のみ)" inputmode="numeric" autocomplete="off">';
+  const err=document.createElement('div');err.className='note';err.style.color='#c0392b';
+  const nt=document.createElement('div');nt.className='note';nt.textContent='お預かりした情報は、料金・キャンペーンのご案内、入校のご連絡の目的にのみ使用し、第三者には提供しません。';
+  const b=document.createElement('button');b.className='cta g';b.textContent='次へ進む';
+  b.onclick=()=>{
+    const name=w.querySelector('#c_name').value.trim(),tel=toHalf(w.querySelector('#c_tel').value.trim()),addr=w.querySelector('#c_addr').value.trim(),age=parseInt(toHalf(w.querySelector('#c_age').value),10),digits=tel.replace(/\D/g,'');
+    if(!name){err.textContent='お名前を入力してください。';return}
+    if(digits.length<10||digits.length>11){err.textContent='電話番号を正しく入力してください。';return}
+    if(addr.length<4){err.textContent='ご住所を市区町村から入力してください。';return}
+    if(!(age>=14&&age<=99)){err.textContent='年齢を数字で入力してください。';return}
+    S.name=name;S.tel=tel;S.addr=addr;S.ageNum=age;S.age=ageKey(age);S.area=areaOf(addr);
+    w.remove();say(name+'さん','me');
+    sendContact();
+    say('ありがとうございます!\n続けて、かんたんな質問にお答えください。');
+    setTimeout(ask,300);
+  };
+  w.append(err,nt,b);$chat.appendChild(w);scroll();
+}
+function sendContact(){
+  if(!CONFIG.GAS_URL) return;
+  const p={token:CONFIG.GAS_TOKEN,診断ID:S.sid,送信日時:new Date().toLocaleString('ja-JP'),LINEユーザーID:userId,お名前:S.name,電話番号:S.tel,住所:S.addr,年齢:S.ageNum,地域:S.area,状態:'入力のみ(診断途中)',流入ページ:location.href};
+  fetch(CONFIG.GAS_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(p)}).catch(()=>{});
+}
+
 function record(r){
   if(!CONFIG.GAS_URL) return;
-  const p={token:CONFIG.GAS_TOKEN,送信日時:new Date().toLocaleString('ja-JP'),LINEユーザーID:userId,地域:S.area,学生区分:S.student+(S.age?'('+lab(STEPS.find(x=>x.id==='age').o,S.age)+')':''),取得希望時期:lab(PERIODS,S.period),
+  const p={token:CONFIG.GAS_TOKEN,診断ID:S.sid,送信日時:new Date().toLocaleString('ja-JP'),LINEユーザーID:userId,お名前:S.name,電話番号:S.tel,住所:S.addr,年齢:S.ageNum,状態:'診断完了',地域:S.area,学生区分:S.student,取得希望時期:lab(PERIODS,S.period),
     希望免許:lab(LICENSES,S.license),所持免許:lab(CURRENTS,S.current),割引:r.kind==='num'?r.d.map(x=>x.n).join('・'):'なし',
     概算料金:r.kind==='num'?r.list.map(x=>x.name+approx(x.total)).join(' / '):'担当者案内',流入ページ:location.href};
   fetch(CONFIG.GAS_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(p)}).catch(()=>{});
@@ -250,7 +283,7 @@ document.documentElement.style.setProperty('--hh',(document.querySelector('heade
     }
   }catch(e){ console.error(e); }
   if(PRE_LIC) S.license=PRE_LIC;
-  ask();
+  askContact();
 })();
 </script>
 </body>
