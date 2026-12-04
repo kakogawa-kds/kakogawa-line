@@ -65,7 +65,7 @@ const COURSES = [
 const BIKE = {二輪MT:{none:156530, held:108570}, 二輪AT:{none:151910, held:96250}};
 const DISC_BIKE_OUKYU = 5445;
 const OPTION = {'asap':{n:'2〜3週間コース',v:16500}, '1m':{n:'1ヶ月コース',v:11000}};   // 料金表②
-const DISC = {gakuwari:5500, line:2200, sotsu:11000, shokai:5500, kazoku:5500, nirin:57640, daitoku:95260, oukyu:5280};
+const DISC = {gakuwari:16500, line:2200, sotsu:11000, shokai:5500, kazoku:5500, nirin:57640, daitoku:95260, oukyu:5280};
 const GUARANTEE_STUDENT = '10時間まで'; // 安心パックの保証時間(学生)。学生以外は時間が異なるため案内のみ
 
 /* ============ 質問 ============ */
@@ -123,7 +123,7 @@ function ask(){
 const CARHOLD=['AT','MT','中型大型'];
 function mkDisc(cfg){
   const d=[],notes=[],y=k=>S[k]==='y';
-  if(cfg.gaku&&age22()) d.push({n:'学割',v:5500});
+  if(cfg.gaku&&age22()) d.push({n:'学割',v:16500});
   if(cfg.line!==false) d.push({n:'LINE割',v:2200});
   if(cfg.sotsu&&y('sotsu')){ d.push({n:'卒割',v:cfg.sotsu}); if((cfg.shokai&&y('shokai'))||(cfg.kazoku&&y('kazoku'))) notes.push('卒割と紹介割・家族割は併用できないため、卒割を適用しています。'); }
   else { if(cfg.shokai&&y('shokai')) d.push({n:'紹介割',v:5500}); if(cfg.kazoku&&y('kazoku')) d.push({n:'家族割',v:5500}); }
@@ -192,7 +192,7 @@ function calc(){
 function guaranteeText(){ return isStudent()?('検定などで追加の練習が必要になっても、追加料金なし('+GUARANTEE_STUDENT+'保証)。'):'検定などで追加の練習が必要になったときの追加料金を保証します。保証時間はご案内します。'; }
 
 function summary(r){
-  const base=`【料金診断の結果】\nキャンペーンが適用されるか、正確な料金とあわせて確認したいです。\n地域:${S.area}\nお名前:${S.name}\n年齢:${S.ageNum}歳\n希望:${lab(LICENSES,S.license)}\n現在:${lab(CURRENTS,S.current)}\n区分:${S.student}\n時期:${lab(PERIODS,S.period)}`;
+  const base=`【料金診断の結果】\n正確な料金を確認したいです。\n地域:${S.area}\nお名前:${S.name}\n年齢:${S.ageNum}歳\n希望:${lab(LICENSES,S.license)}\n現在:${lab(CURRENTS,S.current)}\n区分:${S.student}\n時期:${lab(PERIODS,S.period)}`;
   if(r.kind!=='num') return base+'\n概算:担当者案内';
   const g=r.list;
   return base+`
@@ -212,14 +212,15 @@ function result(){
   } else {
     h+=`<div class="k" style="margin-top:8px">料金のご案内</div><div class="p s">担当者が個別にご案内します</div><div class="note">${r.why}</div>`;
   }
-  h+=`<div class="note">※ご回答に応じた、おおよその目安です。確定の料金ではありません。入校の時期によって、キャンペーンが適用される場合があります。正確な金額とあわせて、営業スタッフまたは本社にお問い合わせください。</div>`;
+  h+=`<div style="margin-top:16px;padding:14px;border:2px solid #d9534f;background:#fff1f0;border-radius:12px;font-size:14px;line-height:1.7;font-weight:700;color:#8a1f1a">⚠️ これは概算の目安です。システムの都合で、誤った金額が表示される場合があります。<br><b>正確な料金は、必ず本社へお電話(${CONFIG.TEL_SHOW})、またはLINEでお問い合わせください。</b></div>`;
+  h+=`<div class="note">※ご回答に応じた、おおよその目安です。確定の料金ではありません。正確な金額は、営業スタッフまたは本社にお問い合わせください。</div>`;
   c.innerHTML=h; $chat.appendChild(c);
-  say(r.kind==='ask'?'下のボタンから、この内容を送ってください👇 担当者が料金をご案内します。':'🎁 あなたの入校時期に、キャンペーンが適用されるかも!\n適用の有無と正確な金額は、営業スタッフがお調べします。下のボタンから、そのまま問い合わせ・お申し込みできます👇');
+  say(r.kind==='ask'?'下のボタンから、この内容を送ってください👇 担当者が料金をご案内します。':'正確な金額は、営業スタッフがご案内します。下のボタンから、そのまま問い合わせ・お申し込みできます👇');
   const box=document.createElement('div');
-  const send=document.createElement('button'); send.className='cta g'; send.textContent='🎁 キャンペーンが使えるか確認する';
+  const send=document.createElement('button'); send.className='cta g'; send.textContent='💬 LINEで正確な料金を問い合わせる';
   send.onclick=()=>sendToLine(r); box.appendChild(send);
   if(CONFIG.BOOKING_URL){const a=document.createElement('a');a.className='cta o';a.href=CONFIG.BOOKING_URL;a.textContent='📅 見学・来校を予約する';box.appendChild(a)}
-  const t=document.createElement('a');t.className='cta o';t.href='tel:'+CONFIG.TEL;t.textContent='📞 電話で確認・お申し込み('+CONFIG.TEL_SHOW+')';box.appendChild(t);
+  const t=document.createElement('a');t.className='cta o';t.href='tel:'+CONFIG.TEL;t.textContent='📞 本社に電話して正確な料金を確認('+CONFIG.TEL_SHOW+')';box.appendChild(t);
   $chat.appendChild(box); document.getElementById('barfill').style.width='100%'; scroll();
   record(r);
 }
@@ -231,11 +232,13 @@ function areaOf(addr){const c=['加古川市','三木市','小野市','高砂市
 const toHalf=t=>t.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[ー−‐―－]/g,'-');
 function askContact(){
   S.sid=newSid();
-  say('こんにちは!加古川自動車教習所です🚗\n30秒で、料金の目安がわかります。\n\nはじめに、ご連絡先を教えてください。\n(キャンペーンのご案内や、料金のご連絡に使います)');
+  say('こんにちは!加古川自動車教習所です🚗\n30秒で、料金の目安がわかります。\n\nはじめに、ご連絡先を教えてください。\n(料金のご連絡や、入校のご案内に使います)');
   const w=document.createElement('div');w.className='f';
   w.innerHTML='<input id="c_name" placeholder="お名前(例:加古川 太郎)" autocomplete="name"><input id="c_tel" placeholder="電話番号(例:090-1234-5678)" inputmode="tel" autocomplete="tel"><input id="c_addr" placeholder="ご住所(市区町村から)" autocomplete="street-address"><input id="c_age" placeholder="年齢(数字のみ)" inputmode="numeric" autocomplete="off">';
   const err=document.createElement('div');err.className='note';err.style.color='#c0392b';
-  const nt=document.createElement('div');nt.className='note';nt.textContent='お預かりした情報は、料金・キャンペーンのご案内、入校のご連絡の目的にのみ使用し、第三者には提供しません。';
+  const nt=document.createElement('div');nt.className='note';nt.textContent='お預かりした情報は、料金のご案内、入校のご連絡の目的にのみ使用し、第三者には提供しません。';
+  const ck=document.createElement('label');ck.style.cssText='display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:12px;border:2px solid #f0b400;background:#fff8e1;border-radius:12px;font-size:13px;line-height:1.6;font-weight:700;cursor:pointer';
+  ck.innerHTML='<input type="checkbox" id="c_ok" style="width:22px;height:22px;flex:none;margin-top:2px"><span>この診断で表示される料金は<b>概算の目安</b>です。システムの都合で、<b>誤った金額が表示される可能性</b>があります。正確な料金は、本社へのお電話またはLINEでお問い合わせすることを確認しました。</span>';
   const b=document.createElement('button');b.className='cta g';b.textContent='次へ進む';
   b.onclick=()=>{
     const name=w.querySelector('#c_name').value.trim(),tel=toHalf(w.querySelector('#c_tel').value.trim()),addr=w.querySelector('#c_addr').value.trim(),age=parseInt(toHalf(w.querySelector('#c_age').value),10),digits=tel.replace(/\D/g,'');
@@ -243,13 +246,14 @@ function askContact(){
     if(digits.length<10||digits.length>11){err.textContent='電話番号を正しく入力してください。';return}
     if(addr.length<4){err.textContent='ご住所を市区町村から入力してください。';return}
     if(!(age>=14&&age<=99)){err.textContent='年齢を数字で入力してください。';return}
+    if(!w.querySelector('#c_ok').checked){err.textContent='上の確認欄にチェックを入れてください。';return}
     S.name=name;S.tel=tel;S.addr=addr;S.ageNum=age;S.age=ageKey(age);S.area=areaOf(addr);
     w.remove();say(name+'さん','me');
     sendContact();
     say('ありがとうございます!\n続けて、かんたんな質問にお答えください。');
     setTimeout(ask,300);
   };
-  w.append(err,nt,b);$chat.appendChild(w);scroll();
+  w.append(err,nt,ck,b);$chat.appendChild(w);scroll();
 }
 function sendContact(){
   if(!CONFIG.GAS_URL) return;
