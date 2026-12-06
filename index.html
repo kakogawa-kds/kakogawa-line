@@ -272,9 +272,10 @@ function record(r){
 async function sendToLine(r){
   const msg=summary(r);
   try{ if(liffOk && liff.isInClient()){ await liff.sendMessages([{type:'text',text:msg}]); liff.closeWindow(); return; } }catch(e){ console.error(e); }
-  try{ await navigator.clipboard.writeText(msg); }catch(e){}
-  say('結果の文面をコピーしました。下のボタンからLINEを開いて、トークに貼り付けて送ってください。','bot');
-  const a=document.createElement('a');a.className='cta g';a.href=CONFIG.LINE_URL;a.textContent='LINEを開く';$chat.appendChild(a);scroll();
+  const u='https://line.me/R/oaMessage/@892tgqvd/?'+encodeURIComponent('料金診断');
+  say('LINEのトークが開きます。「料金診断」と入力された状態で開くので、そのまま送信を押してください。送信すると、担当からのご案内が自動で届きます。','bot');
+  const a=document.createElement('a');a.className='cta g';a.href=u;a.textContent='LINEを開いて「料金診断」を送る';$chat.appendChild(a);scroll();
+  setTimeout(()=>{location.href=u},600);
 }
 
 document.documentElement.style.setProperty('--hh',(document.querySelector('header').offsetHeight-1)+'px');
